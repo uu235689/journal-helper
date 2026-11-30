@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文週記小幫手</title>
+<style>
+:root{--ink:#272542;--muted:#57516d;--violet:#533bb0;--line:#e1d9f2;--pale:#f1ecff;--error:#963918;--mint:#d6f6e7;--paper:#fffcf7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background-color:#eee8ff;background-image:radial-gradient(#d8ccf4 1px,transparent 1px);background-size:17px 17px;color:var(--ink);font:16px/1.6 system-ui,"PingFang TC",sans-serif}
+button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #6c4fc1;outline-offset:4px}
+.wrap{max-width:1032px;margin:auto;padding:20px 25px 48px}
+.top{display:flex;align-items:center;gap:9px;margin-bottom:13px;color:#3e3169;font-weight:800;font-size:.94rem;letter-spacing:.015em}
+.mark{display:grid;place-items:center;width:29px;height:29px;background:#4a3493;color:white;border-radius:8px;font:italic bold 19px Georgia,serif;transform:rotate(-6deg)}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:213px;display:flex;flex-direction:column;justify-content:center;border-radius:24px;padding:26px 35px;color:#fff;background:#332363;box-shadow:0 6px 0 #27194e}
+.hero::before{content:"";position:absolute;z-index:-1;width:260px;height:280px;right:-35px;top:-50px;background:#7554ce;transform:rotate(-23deg);border-radius:33px}
+.hero::after{content:"";position:absolute;z-index:-1;width:205px;height:218px;right:15px;top:-8px;border:1px dashed #c8b7ff;border-radius:24px;transform:rotate(-23deg)}
+.hero h1{margin:0;font-size:clamp(2.05rem,6vw,3.65rem);line-height:1.12;letter-spacing:-.06em}
+.hero p{margin:12px 0 0;color:#f6ebff;font-size:1.04rem}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:22px 0 19px}
+.choice{position:relative;text-align:left;min-width:0;border:1px solid var(--edge);border-radius:16px;background:var(--card);color:var(--ink);padding:19px;box-shadow:0 4px 0 var(--edge)}
+.choice[data-mode="manual"]{--card:#fff2d9;--edge:#ddbd7d;--accent:#79511d}
+.choice[data-mode="guided"]{--card:var(--mint);--edge:#9acbb9;--accent:#245d48}
+.choice:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--edge)}
+.choice[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-3px}
+.choice-copy,.choice strong,.choice small{display:block}.choice strong{font-size:clamp(1.2rem,3.2vw,1.55rem);line-height:1.28}.choice small{font-size:.91rem;color:#4e475e;margin-top:5px}
+.preview{display:flex;align-items:center;flex-wrap:wrap;min-height:36px;gap:7px;padding:4px 0;margin-top:9px;color:var(--accent)}
+.sentence-preview{font:italic 1.27rem Georgia,serif;border-bottom:1px solid #d8b87d;width:fit-content;padding-right:14px}
+.word-preview span{background:#f5fff9;border:1px solid #aacdbf;border-radius:6px;padding:2px 8px;font:600 .87rem ui-monospace,monospace}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:19px;padding:22px;box-shadow:0 8px 26px #35245514}
+.section-title{font-size:1.5rem;line-height:1.3;margin:0 0 13px}.manual-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:17px}
+
+.outline{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;counter-reset:journal-part}
+.outline li{position:relative;counter-increment:journal-part;padding:9px 10px 9px 44px;border-radius:9px;background:#fff0d3;color:#48331d}
+.outline li::before{content:counter(journal-part);position:absolute;left:10px;top:10px;border-radius:6px;background:#774d20;color:white;font-weight:750;font-size:.86rem;width:24px;text-align:center}
+.outline h3{margin:0;font-size:1rem}.outline p{margin:1px 0 6px;font-size:.89rem}
+.starter{display:block;width:100%;margin-top:4px;padding:5px 7px;border:1px solid #d8b77d;border-radius:7px;background:#fffaf0;text-align:left;color:#51381b;font-family:ui-monospace,monospace;font-size:.91rem;line-height:1.35;overflow-wrap:anywhere}
+.starter:hover{background:#ffe6b8}
+.manual-grid .journal{min-height:220px}
+.keyword-support{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;margin:0 0 13px}
+.keyword-support details{border:1px solid #b5d9c9;border-radius:9px;background:#e7f7ef;padding:7px 9px;color:#285241}
+.keyword-support summary{cursor:pointer;font-size:.9rem;font-weight:750}
+.word-bank{margin:5px 0 0;padding:0;list-style:none;font-size:.88rem;display:grid;gap:4px}
+.word-bank span{display:inline;font-weight:750}
+@media(max-width:500px){.keyword-support{grid-template-columns:1fr}}
+
+.label{display:block;margin:0 0 5px;font-weight:750}.direction{color:var(--muted);margin:0 0 11px}.actions,.help,.topics{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:11px 0 0}
+.chip,.ghost,.primary{padding:7px 12px;border-radius:8px;font-size:.91rem;font-weight:750}.chip,.ghost{background:white;color:#482d8e;border:1px solid #d4c6ec}.chip:hover,.ghost:hover{background:var(--pale)}
+.primary{background:#4e359e;color:white;border:1px solid #4e359e;padding:9px 15px}.primary:hover{background:#3d267f}button:disabled{opacity:.45;cursor:default}
+.note{color:var(--muted);font-size:.91rem;margin:7px 0 0}.note:empty{margin:0}.note.error{color:var(--error)}.tip{padding:9px 11px;background:var(--pale);border-radius:8px}
+textarea{display:block;width:100%;min-height:104px;padding:10px 12px;border:1px solid #b9acd3;border-radius:10px;resize:vertical;color:var(--ink);background:#fff}textarea[aria-invalid="true"]{border-color:var(--error)}textarea::placeholder{color:#665c77}
+.journal{min-height:153px;line-height:28px;background:repeating-linear-gradient(#fff 0 27px,#e9e0f4 27px 28px);background-position:0 10px}
+.result{margin-top:14px;padding:13px;border-radius:11px;background:#e7f7ef}.fallback{margin-top:8px}.count{margin-left:auto;color:var(--muted);font-size:.9rem}
+.keyword-progress{margin-left:auto;display:flex;align-items:center;gap:7px;color:#4f425f;font-size:.9rem;font-weight:700}
+.checks{display:flex;gap:3px}.checks i{width:11px;height:11px;background:#f0e9fa;border:1px solid #9e8ab7;border-radius:50%}.checks i.done{background:#3a8264;border-color:#3a8264}
+@media(max-width:660px){.wrap{padding:14px 14px 36px}.hero{min-height:154px;padding:19px}.hero::before{right:-146px}.hero::after{right:-121px}.choices{gap:8px;margin-top:16px}.choice{padding:12px 9px}.choice strong{font-size:1.1rem}.choice small{font-size:.83rem}.preview{margin-top:6px}.sentence-preview{font-size:1.05rem}.word-preview span{font-size:.76rem;padding-inline:5px}.panel{padding:14px}.manual-grid{grid-template-columns:1fr}}
+@media(max-width:355px){.choices{grid-template-columns:1fr}.hero::before,.hero::after{display:none}}
+@media(prefers-reduced-motion:reduce){.choice:hover{transform:none}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><span class="mark" aria-hidden="true">J</span><span lang="en">Weekly Journal</span></header>
+<section class="hero"><h1>英文週記小幫手</h1><p>這週有哪件小事，值得你記下來？</p></section>
+<div class="choices" role="group" aria-label="選擇寫法">
+<button type="button" class="choice" data-mode="manual" aria-controls="manual" aria-pressed="false"><span class="choice-copy"><strong>我能試著自己寫</strong><small>跟著三個提示，自己寫三句。</small></span><span class="preview sentence-preview" lang="en" aria-hidden="true">This week, I ____.</span></button>
+<button type="button" class="choice" data-mode="guided" aria-controls="guided" aria-pressed="false"><span class="choice-copy"><strong>我只能提供關鍵字</strong><small>從事情、心情或時間想兩個英文詞。</small></span><span class="preview word-preview" lang="en" aria-hidden="true"><span>volleyball</span><span>happy</span></span></button>
+</div>
+<section class="panel" id="manual" hidden>
+<h2 class="section-title" tabindex="-1">從三句開始</h2>
+<p class="direction" id="manualHint">每一步寫一句。可以點一個句型放進草稿，再用自己的英文填空。</p>
+<div class="manual-grid">
+<ol class="outline">
+<li><h3>寫一件這週發生的事</h3><p>你做了什麼？</p>
+<button type="button" class="starter" lang="en" data-starter="This week, I ____.">This week, I ____.</button></li>
+<li><h3>補一個小細節</h3><p>跟誰一起？或那是什麼時候？挑一個寫。</p>
+<button type="button" class="starter" lang="en" data-starter="I was with ____.">I was with ____.</button>
+<button type="button" class="starter" lang="en" data-starter="It was on ____.">It was on ____.</button></li>
+<li><h3>說說當時的心情</h3><p>你覺得怎麼樣？想加原因，可以用 because。</p>
+<button type="button" class="starter" lang="en" data-starter="I felt ____.">I felt ____.</button>
+<button type="button" class="starter" lang="en" data-starter="I felt ____ because ____.">I felt ____ because ____.</button></li>
+</ol>
+<div><label class="label" for="draft">我的英文週記</label>
+<textarea class="journal" id="draft" lang="en" maxlength="8000" spellcheck="true" aria-describedby="manualHint"></textarea>
+<div class="actions"><button class="ghost" type="button" data-copy="draft">複製週記</button><span class="count" id="draftCount"></span></div>
+<p class="note" id="draftStatus" role="status"></p></div>
+</div>
+</section>
+<section class="panel" id="guided" hidden>
+<h2 class="section-title" tabindex="-1">這週發生了什麼？</h2>
+<form id="generateForm" novalidate>
+<p class="direction" id="keywordHint">先想你做了什麼，再想當時的心情或時間。寫兩個不同的英文關鍵字，其餘細節可以用中文補充。</p>
+<div class="keyword-support" aria-label="關鍵字提示">
+<details><summary>我做了什麼？</summary><ul class="word-bank">
+<li><span lang="en">volleyball</span> 排球</li><li><span lang="en">movie</span> 電影</li><li><span lang="en">test</span> 考試</li><li><span lang="en">homework</span> 作業</li>
+</ul></details>
+<details><summary>我有什麼感覺？</summary><ul class="word-bank">
+<li><span lang="en">happy</span> 開心</li><li><span lang="en">tired</span> 累</li><li><span lang="en">nervous</span> 緊張</li><li><span lang="en">sad</span> 難過</li>
+</ul></details>
+<details><summary>什麼時候發生？</summary><ul class="word-bank">
+<li><span lang="en">Friday</span> 星期五</li><li><span lang="en">weekend</span> 週末</li><li><span lang="en">after school</span> 放學後</li>
+</ul></details>
+</div>
+<label class="label" for="idea">我的關鍵字</label>
+<textarea id="idea" maxlength="424" aria-describedby="keywordHint generationStatus" placeholder="例：volleyball、happy、週五比賽贏了"></textarea>
+<div class="actions"><button class="primary" type="submit">生成英文週記</button><span class="keyword-progress"><span class="checks" aria-hidden="true"><i id="keywordCheckOne"></i><i id="keywordCheckTwo"></i></span><span id="keywordCount">英文關鍵字 0 / 2</span></span></div>
+<div class="help"><button class="chip" type="button" id="how" aria-expanded="false" aria-controls="tip">如何使用？</button><button class="chip" type="button" id="keywords" aria-expanded="false" aria-controls="tip">keyword 是什麼？</button></div>
+<p class="note tip" id="tip" hidden></p>
+<p class="note" id="generationStatus" role="status"></p>
+<div class="fallback" id="topicFallback" hidden><div class="topics" id="topics"></div></div>
+</form>
+<div class="result" id="result" hidden>
+<label class="label" for="generated">我的英文週記</label>
+<textarea class="journal" id="generated" lang="en" maxlength="8000" spellcheck="true"></textarea>
+<div class="actions"><button class="ghost" type="button" data-copy="generated">複製週記</button><span class="count" id="generatedCount"></span></div>
+<p class="note" id="generatedStatus" role="status"></p>
+</div>
+</section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const idea = byId('idea');
+const draft = byId('draft');
+const generated = byId('generated');
+const storageKey = 'zoe-weekly-journal-v1';
+const events = [
+  {match:/排球|\bvolleyball\b/i, action:'played volleyball', sport:true},
+  {match:/籃球|\bbasketball\b/i, action:'played basketball', sport:true},
+  {match:/足球|\bsoccer\b|\bfootball\b/i, action:'played soccer', sport:true},
+  {match:/羽球|羽毛球|\bbadminton\b/i, action:'played badminton', sport:true},
+  {match:/棒球|\bbaseball\b/i, action:'played baseball', sport:true},
+  {match:/桌球|乒乓球|\btable tennis\b/i, action:'played table tennis', sport:true},
+  {match:/被.{0,8}(罵|唸|責備)|被罵|\bgot in trouble\b|\bgot scolded\b/i, action:'got in trouble', scolded:true},
+  {match:/吵架|鬧翻|\bhad an argument\b|\bargued\b/i, action:'had an argument', companions:true},
+  {match:/遲到|\bwas late\b|\blate for school\b/i, action:'was late', late:true},
+  {match:/睡過頭|\boverslept\b/i, action:'overslept'},
+  {match:/段考|考試|小考|測驗|\bexam\b|\btest\b|\bquiz\b/i, action:'took a test', test:true},
+  {match:/作業|功課|\bhomework\b/i, action:'worked on my homework'},
+  {match:/上台|簡報|口頭報告|上臺|\bpresentation\b/i, action:'gave a presentation'},
+  {match:/打工|兼職|\bpart-time job\b/i, action:'worked at my part-time job'},
+  {match:/追星|演唱會|\bconcert\b/i, action:'went to a concert', companions:true},
+  {match:/看電影|電影|\bmovie\b/i, action:'watched a movie', companions:true},
+  {match:/電玩|打電動|玩遊戲|\bvideo games?\b|\bplayed games\b/i, action:'played video games', companions:true},
+  {match:/買東西|逛街|購物|\bshopping\b/i, action:'went shopping', companions:true},
+  {match:/出遊|旅行|旅遊|校外教學|\btrip\b|\btraveled\b/i, action:'went on a trip', companions:true},
+  {match:/生日|\bbirthday\b/i, action:'celebrated a birthday', companions:true},
+  {match:/逛夜市|夜市|\bnight market\b/i, action:'went to a night market', companions:true},
+  {match:/生病|感冒|發燒|\bgot sick\b|\bwas sick\b|\bcaught a cold\b/i, action:'got sick'},
+  {match:/騎腳踏車|騎單車|\bcycling\b|\brode a bike\b/i, action:'went for a bike ride', companions:true},
+  {match:/游泳|\bswimming\b|\bswam\b/i, action:'went swimming', companions:true},
+  {match:/跑步|慢跑|\bwent for a run\b|\bjogging\b/i, action:'went for a run', companions:true},
+  {match:/聚餐|吃飯|午餐|晚餐|\bhad (?:lunch|dinner)\b/i, action:'had a meal', companions:true},
+  {match:/看書|讀書|閱讀|\bread a book\b/i, action:'read a book'},
+  {match:/比賽|\bgame\b|\bmatch\b|\bcompetition\b/i, action:'took part in a competition', sport:true},
+  {match:/跟朋友出去|和朋友出去|找朋友|\bhung out\b/i, action:'hung out with my friends'}
+];
+const topics = [
+  {label:'學校', action:'want to write about school'},
+  {label:'朋友', action:'want to write about my friends'},
+  {label:'家人', action:'want to write about my family'},
+  {label:'運動', action:'want to write about sports'},
+  {label:'休閒', action:'want to write about my free time'}
+];
+const feelings = [
+  [/開心|高興|快樂|\bhappy\b/i,'happy'],[/難過|傷心|\bsad\b/i,'sad'],
+  [/興奮|超嗨|\bexcited\b/i,'excited'],[/緊張|焦慮|\bnervous\b/i,'nervous'],
+  [/自豪|驕傲|\bproud\b/i,'proud'],[/很累|疲倦|疲憊|累|\btired\b/i,'tired'],
+  [/生氣|很氣|\bangry\b|\bmad\b/i,'angry'],[/失望|\bdisappointed\b/i,'disappointed'],
+  [/放鬆|\brelaxed\b/i,'relaxed'],[/無聊|\bbored\b/i,'bored'],
+  [/尷尬|\bembarrassed\b/i,'embarrassed'],[/驚訝|嚇到|\bsurprised\b/i,'surprised'],
+  [/害怕|\bscared\b/i,'scared'],[/煩惱|擔心|\bworried\b/i,'worried']
+];
+const days = [
+  [/週末|周末|\bweekend\b/i,'Over the weekend'],
+  [/週一|周一|星期一|禮拜一|\bMonday\b/i,'On Monday'],
+  [/週二|周二|星期二|禮拜二|\bTuesday\b/i,'On Tuesday'],
+  [/週三|周三|星期三|禮拜三|\bWednesday\b/i,'On Wednesday'],
+  [/週四|周四|星期四|禮拜四|\bThursday\b/i,'On Thursday'],
+  [/週五|周五|星期五|禮拜五|\bFriday\b/i,'On Friday'],
+  [/週六|周六|星期六|禮拜六|\bSaturday\b/i,'On Saturday'],
+  [/週日|周日|星期日|星期天|禮拜日|禮拜天|\bSunday\b/i,'On Sunday']
+];
+const people = [
+  [/同學|\bclassmates?\b/i,'my classmates'],[/朋友|\bfriends?\b/i,'my friends'],
+  [/家人|\bfamily\b/i,'my family'],[/媽媽|\b(?:mom|mother)\b/i,'my mom'],
+  [/爸爸|\b(?:dad|father)\b/i,'my dad'],[/老師|\bteacher\b/i,'my teacher']
+];
+const findText = (patterns, input) => patterns.find(([pattern]) => pattern.test(input))?.[1];
+const sentences = (parts) => parts.filter(Boolean).join(' ');
+function generateJournal(input, topic) {
+  const event = events.find(({match}) => match.test(input));
+  const mood = findText(feelings, input);
+  const when = findText(days, input) || 'This week';
+  const who = findText(people, input);
+  const afterSchool = /放學後|下課後|\bafter school\b/i.test(input);
+  if (!event && !topic) {
+    const explicit = input.match(/(?:^|[，,｜|；;。\n]\s*)(I\s+(?:(?:went|had|ate|watched|played|visited|studied|bought|saw|made|helped|worked|read|tried|lost|won|met|did|got|took|talked|started|finished|was|felt|spent)\b)[^.。；;!！?？\n，,｜|]*)/i);
+    const phrase = input.split(/[，,｜|；;。\n]/).map(part => part.trim()).find(part =>
+      /^[a-z][a-z0-9 '’-]+$/i.test(part) && !findText(feelings, part) && !findText(days, part) && !findText(people, part) && !/^after school$/i.test(part));
+    if (explicit) return sentences([when + ', ' + explicit[1].trim().replace(/^i/i,'I') + '.', mood && !/\bfelt\b/i.test(explicit[1]) ? 'I felt ' + mood + '.' : '', 'That is what I wanted to write about this week.']);
+    if (phrase && /^[a-z]+(?:[ '-][a-z]+){1,9}$/i.test(phrase)) return sentences(['This week, I want to write about ' + phrase + '.', mood ? 'I felt ' + mood + '.' : '', 'I chose this for my journal.']);
+    if (mood) return 'This week, I felt ' + mood + '. I wanted to write down how I felt. That is what I want to remember about this week.';
+    return '';
+  }
+  const selected = event || topic;
+  const date = selected === topic ? 'This week' : afterSchool && when === 'This week' ? 'After school' : when;
+  const companion = who && (selected.companions || selected.sport) ? ' with ' + who : '';
+  const addTime = afterSchool && date !== 'After school' && event ? ' after school' : '';
+  let detail = '';
+  if (selected.sport) {
+    if (/輸了|輸掉|落敗|\blost\b/i.test(input)) detail = 'I lost the game.';
+    else if (/沒贏|沒有贏|沒打贏|\bdid not win\b|\bdidn't win\b/i.test(input)) detail = 'I did not win the game.';
+    else if (/贏了|打贏|獲勝|贏球|冠軍|\bwon\b|\bwin\b/i.test(input)) detail = /隊伍|我們|全隊|\bteam\b|\bwe won\b/i.test(input) ? 'My team won the game.' : 'I won the game.';
+  }
+  if (selected.test) {
+    if (/沒考好|考不好|考砸|不及格|\bfailed\b/i.test(input)) detail = 'I did not do well on the test.';
+    else if (/考很好|考得很好|考得不錯|考不錯|高分|\bdid well\b/i.test(input)) detail = 'I did well on the test.';
+  }
+  const action = selected.scolded && who === 'my teacher' ? 'was told off by my teacher' : selected.action;
+  return sentences([
+    date + ', I ' + action + companion + addTime + '.',
+    detail,
+    mood ? 'I felt ' + mood + '.' : '',
+    event ? 'That is what I wanted to write about this week.' : 'I chose this topic for my journal.'
+  ]);
+}
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
+const previousKeywords = Array.isArray(saved.englishKeywords) ? saved.englishKeywords.filter(word => typeof word === 'string') : [];
+const previousNotes = typeof saved.notes === 'string' ? saved.notes : '';
+idea.value = [...previousKeywords, previousNotes].filter(part => part.trim()).join('｜');
+draft.value = typeof saved.draft === 'string' ? saved.draft : '';
+generated.value = typeof saved.generated === 'string' ? saved.generated : '';
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify({notes:idea.value,draft:draft.value,generated:generated.value})); } catch {}
+}
+function refresh(field) {
+  const words = field.value.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.length || 0;
+  byId(field.id + 'Count').textContent = words + (words === 1 ? ' word' : ' words');
+  document.querySelector('[data-copy="' + field.id + '"]').disabled = !field.value.trim();
+}
+function choose(mode) {
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  for (const panel of ['manual','guided']) byId(panel).hidden = panel !== mode;
+  byId(mode).querySelector('h2').focus();
+}
+document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => choose(button.dataset.mode)));
+const help = {
+  how:'想不到英文時，先打開上方的詞語提示。把符合自己經驗的兩個英文關鍵字打進同一格，再按「生成英文週記」。',
+  keywords:'關鍵字是最能提醒你發生什麼事的英文單字。例如 volleyball 是這週做的事，happy 是當時的心情。'
+};
+for (const id of Object.keys(help)) {
+  const button = byId(id);
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    Object.keys(help).forEach(key => byId(key).setAttribute('aria-expanded',String(open && key === id)));
+    byId('tip').hidden = !open;
+    byId('tip').textContent = open ? help[id] : '';
+  });
+}
+const status = byId('generationStatus');
+function showStatus(message, isError = false) {
+  status.textContent = message;
+  status.classList.toggle('error',isError);
+}
+function renderJournal(journal) {
+  if (!journal) return false;
+  generated.value = journal;
+  byId('result').hidden = false;
+  byId('topicFallback').hidden = true;
+  byId('generatedStatus').textContent = '';
+  showStatus('生成好了。讀一遍，看看有沒有要補上的細節。');
+  refresh(generated);
+  save();
+  generated.focus();
+  return true;
+}
+function countKeywords(input) {
+  const text = input.toLowerCase().replace(/\b(?:after school|video games?|table tennis|night market|part-time job)\b/g, phrase => phrase.replaceAll(' ', '-'));
+  const words = text.match(/[a-z]+(?:['’-][a-z]+)*/g) || [];
+  return new Set(words.filter(word => word.length > 1)).size;
+}
+function updateKeywordProgress() {
+  const count = Math.min(2,countKeywords(idea.value.normalize('NFKC')));
+  byId('keywordCount').textContent = '英文關鍵字 ' + count + ' / 2';
+  byId('keywordCheckOne').classList.toggle('done',count >= 1);
+  byId('keywordCheckTwo').classList.toggle('done',count === 2);
+  return count;
+}
+function getJournalInput() {
+  const input = idea.value.normalize('NFKC').trim();
+  const count = updateKeywordProgress();
+  if (count >= 2) return input;
+  idea.setAttribute('aria-invalid','true');
+  showStatus(count === 1 ? '已經有一個了！再補一個不同的英文關鍵字。' : '先寫兩個不同的英文關鍵字，才能生成週記。',true);
+  idea.focus();
+  return '';
+}
+byId('generateForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = getJournalInput();
+  if (!input) return;
+  if (!renderJournal(generateJournal(input))) {
+    showStatus('這組字我還不會寫。可以補一個常見事件，或點一個主題先產生開頭。',true);
+    byId('topicFallback').hidden = false;
+  }
+});
+for (const topic of topics) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chip';
+  button.textContent = topic.label;
+  button.addEventListener('click', () => {
+    const input = getJournalInput();
+    if (input) renderJournal(generateJournal(input,topic));
+  });
+  byId('topics').append(button);
+}
+idea.addEventListener('input', () => {
+  idea.removeAttribute('aria-invalid');
+  updateKeywordProgress();
+  showStatus('');
+  byId('topicFallback').hidden = true;
+  save();
+});
+updateKeywordProgress();
+document.querySelectorAll('[data-starter]').forEach(button => button.addEventListener('click', () => {
+  const starter = button.dataset.starter;
+  const separator = draft.value && !draft.value.endsWith('\n') ? '\n' : '';
+  if (draft.value.length + separator.length + starter.length > draft.maxLength) {
+    byId('draftStatus').textContent = '草稿已接近長度上限。';
+    return;
+  }
+  const start = draft.value.length + separator.length + starter.indexOf('____');
+  draft.value += separator + starter;
+  byId('draftStatus').textContent = '';
+  refresh(draft);
+  save();
+  draft.focus();
+  draft.setSelectionRange(start, start + 4);
+}));
+for (const field of [draft,generated]) {
+  refresh(field);
+  field.addEventListener('input', () => {
+    byId(field.id + 'Status').textContent = '';
+    refresh(field);
+    save();
+  });
+}
+byId('result').hidden = !generated.value.trim();
+document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+  const field = byId(button.dataset.copy);
+  const feedback = byId(field.id + 'Status');
+  try {
+    await navigator.clipboard.writeText(field.value.trim());
+    feedback.textContent = '已複製週記。';
+  } catch {
+    field.focus();
+    field.select();
+    feedback.textContent = '已選取週記，可以用裝置的複製功能。';
+  }
+}));
+</script></body></html>
